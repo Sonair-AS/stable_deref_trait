@@ -117,7 +117,9 @@ impl DerefMut for Foo {
 
 Foo cannot implement StableDeref because deref and deref_mut return different addresses.
 
-
+# Safety
+Implementors must ensure that `deref()` always returns a reference to the same memory address
+as long as no `&mut self` method is called.
 */
 pub unsafe trait StableDeref: Deref {}
 
@@ -125,6 +127,10 @@ pub unsafe trait StableDeref: Deref {}
 An unsafe marker trait for types where clones deref to the same address. This has all the requirements of StableDeref, and additionally requires that after calling clone(), both the old and new value deref to the same address. For example, Rc and Arc implement CloneStableDeref, but Box and Vec do not.
 
 Note that a single type should never implement both DerefMut and CloneStableDeref. If it did, this would let you get two mutable references to the same location, by cloning and then calling deref_mut() on both values.
+
+# Safety
+Implementors must ensure that after `clone()`, both the original and the clone deref to the
+same address.
 */
 pub unsafe trait CloneStableDeref: StableDeref + Clone {}
 
@@ -197,6 +203,9 @@ unsafe impl<'a, T: ?Sized> StableDeref for RwLockReadGuard<'a, T> {}
 #[cfg(feature = "std")]
 unsafe impl<'a, T: ?Sized> StableDeref for RwLockWriteGuard<'a, T> {}
 
+#[allow(clippy::needless_lifetimes)] // Preserving upstream's explicit lifetime style
 unsafe impl<'a, T: ?Sized> StableDeref for &'a T {}
+#[allow(clippy::needless_lifetimes)] // Preserving upstream's explicit lifetime style
 unsafe impl<'a, T: ?Sized> CloneStableDeref for &'a T {}
+#[allow(clippy::needless_lifetimes)] // Preserving upstream's explicit lifetime style
 unsafe impl<'a, T: ?Sized> StableDeref for &'a mut T {}
